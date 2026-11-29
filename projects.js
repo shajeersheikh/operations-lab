@@ -1,0 +1,181 @@
+"use strict";
+
+const quantity = (key, label, value, extra = {}) => ({key, label, value, type: "number", min: 0, step: "any", ...extra});
+const area = (key, label, value, hint) => ({key, label, value, hint, type: "textarea"});
+const choice = (key, label, value, options) => ({key, label, value, options, type: "select"});
+const money = value => value.toLocaleString("en-PK", {style:"currency", currency:"PKR", maximumFractionDigits:2});
+const number = value => new Intl.NumberFormat("en", {maximumFractionDigits:2}).format(value);
+const date = value => value.toISOString().slice(0,10);
+
+function lines(text, columns) {
+  const records = text.trim().split(/\r?\n/).filter(line => line.trim());
+  if (!records.length) throw Error("Enter at least one row.");
+  return records.map((line, index) => {
+    const fields = line.split(",").map(value => value.trim());
+    if (fields.length !== columns || fields.some(value => value === "")) throw Error("Check the values in row " + (index + 1) + ".");
+    return fields;
+  });
+}
+
+function amount(text) {
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < 0) throw Error("Use valid, nonnegative amounts.");
+  return value;
+}
+
+function parseDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw Error("Use a date in YYYY-MM-DD format.");
+  const value = new Date(text + "T00:00:00Z");
+  if (!Number.isFinite(+value) || date(value) !== text) throw Error("Enter a valid calendar date.");
+  return value;
+}
+
+const projects = [
+  {
+    id:"pricing", group:"SAP SD", title:"Pricing Priority Simulator",
+    description:"Resolve a sales price from active condition records. This demo uses a configurable lookup order and selects the latest valid-from date when a table has overlapping records.",
+    fields:[
+      {key:"priority",label:"Table priority",value:"191,150,350,516"},
+      {key:"asOf",label:"Pricing date",value:"2026-11-29",type:"date"},
+      area("records","Condition records","150,2026-01-01,2026-12-31,1240\n191,2026-12-01,2027-02-28,1180\n350,2026-01-01,2027-03-31,1290","One per line. Table, valid from, valid to, price.")
+    ],
+    run({priority, asOf, records}){
+      const tables = priority.split(",").map(value => value.trim());
+      if (tables.some(value => !/^\d+$/.test(value)) || new Set(tables).size !== tables.length) throw Error("Enter unique comma-separated numeric table IDs.");
+      const day = parseDate(asOf);
+      const parsed = lines(records,4).map(([table,start,end,rate]) => {
+        const from = parseDate(start), until = parseDate(end);
+        if (from > until) throw Error("Valid-to must be on or after valid-from.");
+        return {table,from,until,rate:amount(rate)};
+      });
+      let winner;
+      const rows = tables.map(table => {
+        const matches = parsed.filter(record => record.table === table && record.from <= day && day <= record.until)
+          .sort((left,right) => right.from - left.from);
+        if (!matches.length) return [table,"No active record","—"];
+        if (winner) return [table,"Lower priority",money(matches[0].rate)];
+        winner = matches[0];
+        return [table,"Selected",money(winner.rate)];
+      });
+      return {headers:["Table","Lookup result","Rate"],rows};
+    }
+  },
+  {
+    id:"credit",group:"SAP SD",title:"Credit Exposure Simulator",
+    description:"Estimate whether a proposed order fits a credit segment limit using a simplified sum of existing exposure and the new order.",
+    fields:[quantity("limit","Segment limit (PKR)",500000),quantity("orders","Open orders (PKR)",100000),quantity("deliveries","Unbilled deliveries (PKR)",70000),quantity("ar","Open receivables (PKR)",230000),quantity("proposed","New order value (PKR)",130000)],
+    run({limit,orders,deliveries,ar,proposed}){
+      const current = orders + deliveries + ar;
+      const after = current + proposed;
+      return {headers:["Metric","Result"],rows:[["Current exposure",money(current)],["Exposure after order",money(after)],["Remaining limit",money(limit-after)],["Simulated decision",after > limit ? "Block for review" : "Within credit limit"]]};
+    }
+  },
+  {
+    id:"invoice",group:"SAP SD",title:"Invoice Split Planner",
+    description:"Plan an invoice per item or group eligible items by payer, billing date and currency. This is a simplified grouping model for practicing billing scenarios.",
+    fields:[choice("mode","Grouping method","item",[["item","One invoice per item"],["group","Group matching billing fields"]]),area("items","Billing items","000010,P100,2026-11-29,PKR,9000\n000020,P100,2026-11-29,PKR,4500\n000030,P200,2026-11-29,PKR,7100","Item, payer, billing date, currency, amount.")],
+    run({mode,items}){
+      const groups = new Map();
+      lines(items,5).forEach(([item,payer,day,currency,value],index) => {
+        parseDate(day);
+        currency = currency.toUpperCase();
+        if (!/^[A-Z]{3}$/.test(currency)) throw Error("Use three-letter currency codes.");
+        const key = mode === "item" ? index : JSON.stringify([payer,day,currency]);
+        const record = groups.get(key) ?? {payer,day,currency,items:[],total:0};
+        record.items.push(item);
+        record.total += amount(value);
+        groups.set(key,record);
+      });
+      return {headers:["Payer","Billing date","Items","Amount"],rows:Array.from(groups.values(), row => [row.payer,row.day,row.items.join(", "),row.currency+" "+number(row.total)])};
+    }
+  },
+  {
+    id:"cancellation",group:"SAP SD",title:"Invoice Cancellation Check",
+    description:"Evaluate a custom VF11 policy. An open posting period and absence of completed PGI are required under this policy.",
+    fields:[choice("pgi","PGI completed","yes",[["yes","Yes"],["no","No"]]),choice("period","Posting period","open",[["open","Open"],["closed","Closed"]])],
+    run({pgi,period}){
+      const reasons = [];
+      if (period === "closed") reasons.push(["Posting period","Closed"]);
+      if (pgi === "yes") reasons.push(["Goods issue","PGI completed"]);
+      return {headers:["Check","Result"],rows:[["Decision",reasons.length ? "Block cancellation" : "Allowed by this policy"],...reasons]};
+    }
+  },
+  {
+    id:"reorder",group:"Retail",title:"Stock Reorder Planner",
+    description:"Calculate the reorder point and suggested purchase quantity using average demand, lead time and a safety-stock buffer.",
+    fields:[quantity("daily","Average daily demand",12),quantity("lead","Supplier lead time (days)",5),quantity("safety","Safety stock",20),quantity("onHand","Stock on hand",51),quantity("incoming","Incoming purchase quantity",10),quantity("coverage","Additional coverage after lead time (days)",7)],
+    run({daily,lead,safety,onHand,incoming,coverage}){
+      const reorderPoint = Math.ceil(daily*lead+safety);
+      const position = onHand+incoming;
+      const target = Math.ceil(daily*(lead+coverage)+safety);
+      const order = position <= reorderPoint ? Math.max(0,target-position) : 0;
+      return {headers:["Metric","Units"],rows:[["Inventory position",number(position)],["Reorder point",number(reorderPoint)],["Target level",number(target)],["Suggested order",number(order)]]};
+    }
+  },
+  {
+    id:"abc",group:"Retail",title:"ABC Inventory Analyzer",
+    description:"Rank SKUs by annual consumption value. Items that cross a cutoff stay in the class they started in. Default cutoffs are 80% for A and 95% for B.",
+    fields:[area("items","SKU activity","RICE-5KG,800,1400\nOIL-1L,500,490\nSOAP,900,80\nTEA,230,250\nSALT,160,70","SKU, annual quantity, unit cost (PKR).")],
+    run({items}){
+      const records = lines(items,3).map(([sku,volume,cost])=>[sku,amount(volume)*amount(cost)]).sort((left,right)=>right[1]-left[1]);
+      const total = records.reduce((sum,row)=>sum+row[1],0);
+      if (!total) throw Error("At least one SKU must have positive annual value.");
+      let cumulative=0;
+      return {headers:["SKU","Annual value","Cumulative","Class"],rows:records.map(([sku,value])=>{
+        const previous = cumulative/total;
+        const tier = previous < 0.8 ? "A" : previous < 0.95 ? "B" : "C";
+        cumulative += value;
+        return [sku,money(value),number(100*cumulative/total)+"%",tier];
+      })};
+    }
+  },
+  {
+    id:"udhaar",group:"Retail",title:"Udhaar Ledger",
+    description:"Reconcile customer credit sales and repayments. Use consistent customer names to see outstanding balances.",
+    fields:[area("ledger","Transaction log","Ali,credit,1200\nSana,credit,850\nAli,payment,500\nSana,payment,250\nAhmed,credit,450","Customer, credit or payment, amount (PKR). Edit or append rows and rerun.")],
+    run({ledger}){
+      const balances = new Map();
+      for (const [name,kind,value] of lines(ledger,3)){
+        if (!["credit","payment"].includes(kind)) throw Error("Transaction type must be credit or payment.");
+        const account = balances.get(name) ?? {credit:0,payment:0};
+        account[kind] += Math.round(amount(value)*100);
+        balances.set(name,account);
+      }
+      return {headers:["Customer","Credit sales","Paid","Net balance"],rows:Array.from(balances,([name,account])=>[name,money(account.credit/100),money(account.payment/100),money((account.credit-account.payment)/100)])};
+    }
+  },
+  {
+    id:"sla",group:"Support",title:"SLA Deadline Calculator",
+    description:"Calculate a response deadline using elapsed clock hours. The tool uses UTC and counts weekends and holidays.",
+    fields:[{key:"received",label:"Ticket opened (UTC)",type:"datetime-local",value:"2026-11-29T09:30"},{key:"review",label:"Check status at (UTC)",type:"datetime-local",value:"2026-11-29T14:00"},quantity("sla","Target response hours",4)],
+    run({received,review,sla}){
+      const start = Date.parse(received+"Z");
+      const checked = Date.parse(review+"Z");
+      const deadline = new Date(start+sla*3600000);
+      if (!Number.isFinite(+deadline) || !Number.isFinite(checked) || checked < start) throw Error("Check time must be on or after the ticket creation time.");
+      const minutes = (deadline-checked)/60000;
+      return {headers:["Metric","Result"],rows:[["Deadline (UTC)",deadline.toISOString().slice(0,16).replace("T"," ")],["Status",minutes < 0 ? "Breached" : minutes === 0 ? "Due now" : "Within SLA"],[minutes < 0 ? "Minutes overdue" : "Minutes remaining",number(Math.abs(minutes))]]};
+    }
+  },
+  {
+    id:"capacity",group:"Support",title:"Ticket Queue Capacity Planner",
+    description:"Estimate how many tickets a team can resolve in a shift and whether the queue is expected to grow.",
+    fields:[quantity("agents","Available agents",7,{step:1}),quantity("hours","Shift length (hours)",8),quantity("focus","Time available for ticket work (%)",75,{max:100}),quantity("handle","Average handle time (minutes)",12,{min:0.1}),quantity("newCount","Expected new tickets",180,{step:1}),quantity("backlog","Starting backlog",45,{step:1})],
+    run({agents,hours,focus,handle,newCount,backlog}){
+      const capacity = Math.floor(agents*hours*60*focus/100/handle);
+      const demand = newCount+backlog;
+      return {headers:["Metric","Tickets"],rows:[["Total demand",number(demand)],["Estimated resolution capacity",number(capacity)],["Projected ending backlog",number(Math.max(0,demand-capacity))],["Spare capacity",number(Math.max(0,capacity-demand))]]};
+    }
+  },
+  {
+    id:"qa",group:"Support",title:"Support QA Scorecard",
+    description:"Score ticket handling against weighted criteria. A critical policy failure triggers review regardless of the numerical score.",
+    fields:[quantity("accuracy","Policy accuracy (0–100)",90,{max:100}),quantity("resolution","Resolution quality (0–100)",85,{max:100}),quantity("communication","Communication (0–100)",92,{max:100}),quantity("process","Documentation and process (0–100)",90,{max:100}),choice("critical","Critical policy failure","no",[["yes","Yes"],["no","No"]])],
+    run({accuracy,resolution,communication,process,critical}){
+      const score = (accuracy*35+resolution*30+communication*20+process*15)/100;
+      return {headers:["Metric","Result"],rows:[["Weighted QA score",number(score)+"%"],["Decision",critical==="yes"?"Critical failure review":score>=85?"Pass":"Coaching needed"],["Pass threshold","85%"],["Weights","Accuracy 35%, resolution 30%, communication 20%, process 15%"]]};
+    }
+  }
+];
+
+if (typeof module !== "undefined") module.exports = projects;

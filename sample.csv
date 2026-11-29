@@ -1,0 +1,7 @@
+order,item,delivery,pgi,invoice,credit_status
+000001,000010,008001,yes,009001,clear
+000002,000010,,no,,blocked
+000003,000010,008003,no,,clear
+000004,000010,008004,yes,,clear
+000005,000010,008005,no,009005,unknown
+000006,000010,,yes,009006,clear
