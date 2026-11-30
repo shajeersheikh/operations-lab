@@ -65,6 +65,8 @@ const projects = [
     description:"Estimate whether a proposed order fits a credit segment limit using a simplified sum of existing exposure and the new order.",
     fields:[quantity("limit","Segment limit (PKR)",500000),quantity("orders","Open orders (PKR)",100000),quantity("deliveries","Unbilled deliveries (PKR)",70000),quantity("ar","Open receivables (PKR)",230000),quantity("proposed","New order value (PKR)",130000)],
     run({limit,orders,deliveries,ar,proposed}){
+      if (![limit,orders,deliveries,ar,proposed].every(value => Number.isFinite(value) && value >= 0)) throw Error("Enter valid, non-negative credit values.");
+      if (limit <= 0) throw Error("Credit limit must be greater than zero.");
       const current = orders + deliveries + ar;
       const after = current + proposed;
       return {headers:["Metric","Result"],rows:[["Current exposure",money(current)],["Exposure after order",money(after)],["Remaining limit",money(limit-after)],["Simulated decision",after > limit ? "Block for review" : "Within credit limit"]]};
@@ -105,6 +107,8 @@ const projects = [
     description:"Calculate the reorder point and suggested purchase quantity using average demand, lead time and a safety-stock buffer.",
     fields:[quantity("daily","Average daily demand",12),quantity("lead","Supplier lead time (days)",5),quantity("safety","Safety stock",20),quantity("onHand","Stock on hand",51),quantity("incoming","Incoming purchase quantity",10),quantity("coverage","Additional coverage after lead time (days)",7)],
     run({daily,lead,safety,onHand,incoming,coverage}){
+      if (![daily,lead,safety,onHand,incoming,coverage].every(value => Number.isFinite(value) && value >= 0)) throw Error("Enter valid, non-negative inventory values.");
+      if (daily <= 0) throw Error("Average daily demand must be greater than zero.");
       const reorderPoint = Math.ceil(daily*lead+safety);
       const position = onHand+incoming;
       const target = Math.ceil(daily*(lead+coverage)+safety);
@@ -151,8 +155,11 @@ const projects = [
     run({received,review,sla}){
       const start = Date.parse(received+"Z");
       const checked = Date.parse(review+"Z");
+      if (!Number.isFinite(start) || !Number.isFinite(checked)) throw Error("Enter valid ticket and check times.");
+      if (!Number.isFinite(sla) || sla <= 0) throw Error("SLA target must be greater than zero hours.");
+      if (checked < start) throw Error("Check time must be on or after the ticket creation time.");
       const deadline = new Date(start+sla*3600000);
-      if (!Number.isFinite(+deadline) || !Number.isFinite(checked) || checked < start) throw Error("Check time must be on or after the ticket creation time.");
+      if (!Number.isFinite(+deadline)) throw Error("SLA deadline is outside the supported date range.");
       const minutes = (deadline-checked)/60000;
       return {headers:["Metric","Result"],rows:[["Deadline (UTC)",deadline.toISOString().slice(0,16).replace("T"," ")],["Status",minutes < 0 ? "Breached" : minutes === 0 ? "Due now" : "Within SLA"],[minutes < 0 ? "Minutes overdue" : "Minutes remaining",number(Math.abs(minutes))]]};
     }
@@ -162,6 +169,11 @@ const projects = [
     description:"Estimate how many tickets a team can resolve in a shift and whether the queue is expected to grow.",
     fields:[quantity("agents","Available agents",7,{step:1}),quantity("hours","Shift length (hours)",8),quantity("focus","Time available for ticket work (%)",75,{max:100}),quantity("handle","Average handle time (minutes)",12,{min:0.1}),quantity("newCount","Expected new tickets",180,{step:1}),quantity("backlog","Starting backlog",45,{step:1})],
     run({agents,hours,focus,handle,newCount,backlog}){
+      if (!Number.isInteger(agents) || agents < 1) throw Error("Available agents must be a whole number of at least one.");
+      if (!Number.isFinite(hours) || hours <= 0) throw Error("Shift length must be greater than zero.");
+      if (!Number.isFinite(focus) || focus < 0 || focus > 100) throw Error("Available ticket-work time must be between 0% and 100%.");
+      if (!Number.isFinite(handle) || handle <= 0) throw Error("Average handle time must be greater than zero.");
+      if (!Number.isInteger(newCount) || newCount < 0 || !Number.isInteger(backlog) || backlog < 0) throw Error("Ticket counts must be non-negative whole numbers.");
       const capacity = Math.floor(agents*hours*60*focus/100/handle);
       const demand = newCount+backlog;
       return {headers:["Metric","Tickets"],rows:[["Total demand",number(demand)],["Estimated resolution capacity",number(capacity)],["Projected ending backlog",number(Math.max(0,demand-capacity))],["Spare capacity",number(Math.max(0,capacity-demand))]]};
@@ -172,6 +184,8 @@ const projects = [
     description:"Score ticket handling against weighted criteria. A critical policy failure triggers review regardless of the numerical score.",
     fields:[quantity("accuracy","Policy accuracy (0–100)",90,{max:100}),quantity("resolution","Resolution quality (0–100)",85,{max:100}),quantity("communication","Communication (0–100)",92,{max:100}),quantity("process","Documentation and process (0–100)",90,{max:100}),choice("critical","Critical policy failure","no",[["yes","Yes"],["no","No"]])],
     run({accuracy,resolution,communication,process,critical}){
+      if (![accuracy,resolution,communication,process].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) throw Error("Each QA score must be between 0 and 100.");
+      if (!["yes","no"].includes(critical)) throw Error("Select whether a critical policy failure occurred.");
       const score = (accuracy*35+resolution*30+communication*20+process*15)/100;
       return {headers:["Metric","Result"],rows:[["Weighted QA score",number(score)+"%"],["Decision",critical==="yes"?"Critical failure review":score>=85?"Pass":"Coaching needed"],["Pass threshold","85%"],["Weights","Accuracy 35%, resolution 30%, communication 20%, process 15%"]]};
     }
