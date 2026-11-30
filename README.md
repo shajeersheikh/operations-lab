@@ -1,31 +1,98 @@
+<div align="center">
+
 # Operations Lab
 
-Eleven browser tools for SAP SD, retail inventory, and customer support. Each tool includes synthetic sample data.
+**Practical tools for ERP workflows, retail operations, and customer support.**
+
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-34d399?style=for-the-badge)](LICENSE)
+[![Built with](https://img.shields.io/badge/Built%20with-JavaScript%20%7C%20Python-111827?style=for-the-badge)](#technology)
+[![Data](https://img.shields.io/badge/Data-Synthetic-0f766e?style=for-the-badge)](#scope-and-data)
+
+</div>
+
+---
+
+## Overview
+
+Operations Lab is a collection of **11 lightweight browser-based tools** built around practical business scenarios. It brings together SAP SD-inspired process checks, retail planning, and customer-support operations in one place.
+
+The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
+
+## Project catalogue
+
+| Tool | Business problem |
+| --- | --- |
+| Pricing Priority Simulator | Identify the first pricing table with a valid record |
+| Credit Exposure Simulator | Estimate exposure after a new sales order |
+| Invoice Split Planner | Explore individual and grouped billing scenarios |
+| Invoice Cancellation Check | Evaluate a custom PGI and posting-period rule |
+| Stock Reorder Planner | Estimate reorder points and purchase quantities |
+| ABC Inventory Analyzer | Classify SKUs by annual consumption value |
+| Udhaar Ledger | Reconcile customer credit sales and payments |
+| SLA Deadline Calculator | Calculate elapsed-time response deadlines |
+| Ticket Queue Capacity Planner | Estimate end-of-shift ticket backlog |
+| Support QA Scorecard | Calculate weighted quality results |
+| SAP O2C CSV Audit | Flag credit, delivery, goods-issue, and billing exceptions in CSV data |
 
 ## Run locally
 
-```sh
+**Requirements:** Python 3 (for the local static server and optional audit CLI).
+
+```bash
+git clone https://github.com/shajeersheikh/operations-lab.git
+cd operations-lab
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000 for the project catalog and http://localhost:8000/o2c-audit.html for the CSV audit.
+Open:
 
-| Project | Workflow |
-| --- | --- |
-| Pricing Priority Simulator | Find the first pricing table with a valid record |
-| Credit Exposure Simulator | Project exposure after a new order |
-| Invoice Split Planner | Plan individual or grouped invoices |
-| Invoice Cancellation Check | Evaluate a custom PGI and posting period rule |
-| Stock Reorder Planner | Estimate the reorder point and purchase quantity |
-| ABC Inventory Analyzer | Group products by annual consumption value |
-| Udhaar Ledger | Reconcile credit sales and payments |
-| SLA Deadline Calculator | Compute an elapsed-time response deadline |
-| Ticket Queue Capacity Planner | Estimate the end-of-shift backlog |
-| Support QA Scorecard | Calculate weighted QA results |
-| SAP O2C Audit | Review credit, delivery, goods issue and billing exceptions in a CSV |
+- Project catalogue: http://localhost:8000/
+- Order-to-cash audit: http://localhost:8000/o2c-audit.html
 
-The audit also has a Python CLI. Run `python3 audit.py sample.csv --output findings.csv` to check six sample item-flow rows. The demo should produce nine findings. Use the CSV header and status values from `sample.csv` for your own exports. The audit covers delivery-related items requiring goods issue before invoicing. Source data is processed locally in the browser or CLI.
+## SAP O2C CSV audit
 
-These tools use simplified business rules for demonstration. They have no SAP or CRM connection. For bug reports, include a synthetic example, the expected result and the observed result.
+The audit is also available as a Python command-line utility.
 
-Apache License 2.0.
+```bash
+python3 audit.py sample.csv --output findings.csv
+```
+
+The included sample contains six item-flow rows and is expected to produce nine findings. Use the supplied `sample.csv` as the reference for the required CSV headers and status values.
+
+The audit focuses on delivery-related items where goods issue is required before invoicing. Review each finding against the source transaction and the organisation's configured process before taking action.
+
+## Technology
+
+- HTML, CSS, and JavaScript for browser-based tools
+- Python for the CSV audit CLI
+- CSV for portable sample and audit data
+- No external service connection is required for the included demonstrations
+
+## Scope and data
+
+- Examples use synthetic data; do not upload confidential customer, employee, or company records.
+- Business rules are simplified demonstrations, not a replacement for SAP configuration or official process documentation.
+- This project does not connect to a live SAP system, CRM, or ticketing platform.
+- Browser-side tools process their inputs locally; the CLI reads local CSV files.
+
+## Repository family
+
+Related standalone tools:
+
+- [Support Queue Planner](https://github.com/shajeersheikh/support-queue-planner)
+- [Retail Stock Planner](https://github.com/shajeersheikh/retail-stock-planner)
+- [Retail Price & Margin Calculator](https://github.com/shajeersheikh/retail-price-margin-calculator)
+- [Customer Udhaar & Credit Manager](https://github.com/shajeersheikh/customer-udhaar-manager)
+
+## Feedback
+
+Found an issue or have a useful improvement? Open a GitHub issue with:
+
+1. The tool and steps to reproduce the behaviour
+2. A synthetic input example
+3. Expected result
+4. Actual result
+
+## License
+
+Released under the [Apache License 2.0](LICENSE).
