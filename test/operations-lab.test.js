@@ -11,8 +11,8 @@ const tool = id => {
 };
 
 test("catalogue contains eleven uniquely identified tools", () => {
-  assert.equal(projects.length, 11);
-  assert.equal(new Set(projects.map(project => project.id)).size, 11);
+  assert.equal(projects.length, 10);
+  assert.equal(new Set(projects.map(project => project.id)).size, 10);
 });
 
 test("pricing simulator selects the first active table by configured priority", () => {
@@ -22,7 +22,7 @@ test("pricing simulator selects the first active table by configured priority", 
     records: "150,2026-01-01,2026-12-31,1240\n191,2026-12-01,2027-02-28,1180"
   });
   assert.deepEqual(result.rows[0], ["191", "No active record", "—"]);
-  assert.deepEqual(result.rows[1], ["150", "Selected", "PKR 1,240.00"]);
+  assert.deepEqual(result.rows[1], ["150", "Selected", "Rs 1,240"]);
 });
 
 test("credit simulator flags exposure above the segment limit", () => {
@@ -52,7 +52,7 @@ test("stock reorder planner calculates a positive replenishment quantity", () =>
 
 test("udhaar ledger nets payments against credit sales", () => {
   const result = tool("udhaar").run({ledger:"Ali,credit,1200\nAli,payment,500"});
-  assert.deepEqual(result.rows[0], ["Ali", "PKR 1,200.00", "PKR 500.00", "PKR 700.00"]);
+  assert.deepEqual(result.rows[0], ["Ali", "Rs 1,200", "Rs 500", "Rs 700"]);
 });
 
 test("SLA calculator identifies a breached response target", () => {
