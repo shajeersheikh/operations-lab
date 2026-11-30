@@ -55,7 +55,7 @@ test("stock reorder planner calculates a positive replenishment quantity", () =>
 test("udhaar ledger nets payments against credit sales", () => {
   const result = tool("udhaar").run({ledger:"Ali,credit,1200\nAli,payment,500"});
   assert.equal(result.rows[0][0], "Ali");
-  assert.deepEqual(result.rows[0].slice(1).map(value => value.replace(/\\s/g, "")), ["Rs1,200", "Rs500", "Rs700"]);
+  assert.deepEqual(result.rows[0].slice(1).map(value => value.replaceAll(String.fromCharCode(160), "")), ["Rs1,200", "Rs500", "Rs700"]);
 });
 
 test("SLA calculator identifies a breached response target", () => {
