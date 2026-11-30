@@ -40,6 +40,14 @@ def audit(source):
                 yield order, item, delivery, invoice, "BILLING_PENDING"
 
 
+def safe_cell(value):
+    """Prefix spreadsheet formula starters so exported CSV opens as text."""
+    text = str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+        return "'" + text
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
@@ -52,7 +60,9 @@ def main():
         with args.output.open("x", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(("order", "item", "delivery", "invoice", "finding"))
-            writer.writerows(findings)
+            writer.writerows(
+                [safe_cell(value) for value in row] for row in findings
+            )
     except (OSError, ValueError, csv.Error) as error:
         parser.exit(2, f"{error}\n")
     counts = Counter(finding[-1] for finding in findings)
