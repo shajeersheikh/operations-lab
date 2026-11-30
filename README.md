@@ -84,6 +84,10 @@ Related standalone tools:
 - [Retail Price & Margin Calculator](https://github.com/shajeersheikh/retail-price-margin-calculator)
 - [Customer Udhaar & Credit Manager](https://github.com/shajeersheikh/customer-udhaar-manager)
 
+## Contributing
+
+Contributions are welcome. Read the [contribution guidelines](CONTRIBUTING.md) before opening a pull request. Use the [bug report](.github/ISSUE_TEMPLATE/bug_report.md) or [feature request](.github/ISSUE_TEMPLATE/feature_request.md) templates to provide reproducible, useful feedback.
+
 ## Feedback
 
 Found an issue or have a useful improvement? Open a GitHub issue with:
