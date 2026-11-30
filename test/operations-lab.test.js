@@ -81,3 +81,21 @@ test("pricing simulator rejects invalid calendar dates", () => {
     records:"191,2026-01-01,2026-12-31,100"
   }), /valid calendar date/i);
 });
+
+test("credit simulator rejects negative and non-finite inputs", () => {
+  assert.throws(() => tool("credit").run({limit:500000,orders:-1,deliveries:0,ar:0,proposed:0}));
+  assert.throws(() => tool("credit").run({limit:0,orders:0,deliveries:0,ar:0,proposed:0}));
+});
+test("reorder planner rejects zero demand and negative stock", () => {
+  assert.throws(() => tool("reorder").run({daily:0,lead:5,safety:20,onHand:10,incoming:0,coverage:7}));
+  assert.throws(() => tool("reorder").run({daily:1,lead:5,safety:20,onHand:-1,incoming:0,coverage:7}));
+});
+test("SLA and queue planners reject invalid operational inputs", () => {
+  assert.throws(() => tool("sla").run({received:"2026-11-29T09:30",review:"2026-11-29T14:00",sla:0}));
+  assert.throws(() => tool("capacity").run({agents:1.5,hours:8,focus:75,handle:12,newCount:0,backlog:0}));
+  assert.throws(() => tool("capacity").run({agents:1,hours:8,focus:101,handle:12,newCount:0,backlog:0}));
+});
+test("QA scorecard rejects out-of-range scores and invalid critical flag", () => {
+  assert.throws(() => tool("qa").run({accuracy:101,resolution:85,communication:92,process:90,critical:"no"}));
+  assert.throws(() => tool("qa").run({accuracy:90,resolution:85,communication:92,process:90,critical:"maybe"}));
+});
