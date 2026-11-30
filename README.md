@@ -14,7 +14,7 @@
 
 ## Overview
 
-Operations Lab is a collection of **11 lightweight browser-based tools** built around practical business scenarios. It brings together SAP SD-inspired process checks, retail planning, and customer-support operations in one place.
+Operations Lab is a collection of **10 lightweight browser-based tools** built around practical business scenarios. It brings together SAP SD-inspired process checks, retail planning, and customer-support operations in one place.
 
 The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
 
