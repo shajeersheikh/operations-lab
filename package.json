@@ -1,0 +1,12 @@
+{
+  "name": "operations-lab",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Practical browser-based tools for ERP, retail operations and customer support",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
