@@ -18,7 +18,8 @@ function lines(text, columns) {
 }
 
 function csvRows(text) {
-  const source = String(text || "").replace(/^\\uFEFF/, "");
+  const rawText = String(text || "");
+  const source = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
   const rows = [];
   let row = [];
   let cell = "";
@@ -234,14 +235,14 @@ const projects = [
       {key:"observedAt",label:"Observation date",value:"",type:"date"},
       {key:"sourceUrl",label:"Google Trends source URL",value:"",type:"url"},
       area("evidence","Evidence note","","Add the export time, selected time range, or a short note about the source snapshot."),
-      area("csv","Google Trends CSV export","Category: All categories\\nCountry: Pakistan\\n\\nWeek,sample topic A,sample topic B,sample topic C\\n2026-11-03,25,10,4\\n2026-11-10,45,18,8\\n2026-11-17,68,20,12\\n2026-11-24,90,32,15","Paste the full Google Trends CSV export. Metadata rows such as Category and Country are skipped; the first column should be Week, Day, Month, Date, or Time.")
+      area("csv","Google Trends CSV export","Category: All categories\nCountry: Pakistan\n\nWeek,sample topic A,sample topic B,sample topic C\n2026-11-03,25,10,4\n2026-11-10,45,18,8\n2026-11-17,68,20,12\n2026-11-24,90,32,15","Paste the full Google Trends CSV export. Metadata rows such as Category and Country are skipped; the first column should be Week, Day, Month, Date, or Time.")
     ],
     run({region,observedAt,sourceUrl,evidence,csv}){
       const selectedRegion = String(region || "").trim();
       if (!selectedRegion) throw Error("Enter the region used for the Google Trends export.");
       const observed = observedAt ? date(parseDate(observedAt)) : "Not recorded";
       const source = String(sourceUrl || "").trim();
-      if (source && !/^https?:\\/\\/\\S+$/i.test(source)) throw Error("Source URL must begin with http:// or https://.");
+      if (source && !(source.startsWith("https://") || source.startsWith("http://"))) throw Error("Source URL must begin with http:// or https://.");
       const evidenceNote = String(evidence || "").trim() || "No evidence note supplied.";
 
       const records = csvRows(csv);
