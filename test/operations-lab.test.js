@@ -129,6 +129,6 @@ test("Google Trends CSV analyzer skips export metadata and retains provenance",(
 });
 
 test("Google Trends CSV analyzer rejects malformed CSV and non-HTTP source URLs",()=>{
-  assert.throws(()=>tool("trends").run({sourceUrl:"javascript:alert(1)",csv:"Week,alpha\\n2026-11-03,10\\n2026-11-10,20"}),/Source URL/);
-  assert.throws(()=>tool("trends").run({csv:"Week,alpha\\n2026-11-03,10\\n2026-11-10,\\"20"}),/unmatched quote/i);
+  assert.throws(()=>tool("trends").run({region:"Pakistan",sourceUrl:"javascript:alert(1)",csv:"Week,alpha\\n2026-11-03,10\\n2026-11-10,20"}),/Source URL/);
+  assert.throws(()=>tool("trends").run({region:"Pakistan",csv:"Week,alpha\\n2026-11-03,10\\n2026-11-10,\\"20"}),/unmatched quote/i);
 });
