@@ -12,7 +12,7 @@ const tool = id => {
 
 test("catalogue contains eleven uniquely identified tools", () => {
   assert.equal(projects.length, 11);
-  assert.equal(new Set(projects.map(project => project.id)).size, 10);
+  assert.equal(new Set(projects.map(project => project.id)).size, 11);
 });
 
 test("pricing simulator selects the first active table by configured priority", () => {
