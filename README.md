@@ -37,9 +37,11 @@ The tools are intended for learning, workflow exploration, and demonstrating how
 
 ## Google Trends CSV Analyzer
 
-Export an interest-over-time chart from [Google Trends](https://trends.google.com/trends/) as CSV, then paste the file contents into the analyzer. It compares the latest, peak and average index values and the change from the first to last period.
+Export an interest-over-time chart from [Google Trends](https://trends.google.com/trends/) as CSV, then paste the full export into the analyzer. It skips the export's Category/Region metadata rows, supports quoted CSV headers, and compares each term's latest, peak and average index plus its change from the first period.
 
-**Important:** Google Trends chart values are normalized relative-interest indexes for the selected query, region and time range. They are not absolute search counts. Compare topics using the same region and time window, and cite Google Trends when reusing exported data. The tool processes a user-supplied CSV locally; it does not scrape Google or require an API key.
+Enter the observation date, region, source URL, and a short evidence note alongside the CSV. Those details are carried into every result row so a copied result retains its provenance. The sample dataset is illustrative only; replace it with a real export before drawing conclusions.
+
+**Important:** Google Trends chart values are normalized relative-interest indexes for the selected query, region and time range. They are not absolute search counts. Compare topics using the same region and time window, and cite the source export when reusing results. The tool processes a user-supplied CSV locally; it does not scrape Google, fetch live trends, or require an API key.
 
 ## Run locally
 
