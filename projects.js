@@ -193,9 +193,9 @@ const projects = [
   ,{
     id:"trends",group:"Analytics",title:"Google Trends CSV Analyzer",
     description:"Compare Google Trends interest-over-time exports, rank topics by latest relative interest, and flag rising or falling momentum.",
-    fields:[area("csv","Google Trends CSV export","Week,whatsapp travel esim,samsung galaxy s27 ultra,play store app\\n2026-11-03,25,10,4\\n2026-11-10,45,18,8\\n2026-11-17,68,20,12\\n2026-11-24,90,32,15","Paste an exported CSV with a date/week column followed by one or more search-term columns. Use a comparable region and time range.")],
+    fields:[area("csv","Google Trends CSV export","Week,whatsapp travel esim,samsung galaxy s27 ultra,play store app\n2026-11-03,25,10,4\n2026-11-10,45,18,8\n2026-11-17,68,20,12\n2026-11-24,90,32,15","Paste an exported CSV with a date/week column followed by one or more search-term columns. Use a comparable region and time range.")],
     run({csv}){
-      const records=csv.trim().split(/\\r?\\n/).filter(line=>line.trim()&&line.includes(","));
+      const records=csv.trim().split(/\r?\n/).filter(line=>line.trim()&&line.includes(","));
       if(records.length<3) throw Error("Include a header row and at least two time periods.");
       const headers=records[0].split(",").map(value=>value.trim());
       if(headers.length<2||!headers[0]) throw Error("The first column must contain dates or time periods, followed by at least one search term.");
