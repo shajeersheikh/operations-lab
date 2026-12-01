@@ -2,7 +2,7 @@
 
 # Operations Lab
 
-**Practical tools for ERP workflows, retail operations, and customer support.**
+**Practical tools for ERP workflows, retail operations, customer support, and trend analysis.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-34d399?style=for-the-badge)](LICENSE)
 [![Built with](https://img.shields.io/badge/Built%20with-JavaScript%20%7C%20Python-111827?style=for-the-badge)](#technology)
