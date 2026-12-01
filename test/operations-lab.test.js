@@ -101,7 +101,7 @@ test("QA scorecard rejects out-of-range scores and invalid critical flag", () =>
 });
 
 test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{
-  const r=tool("trends").run({region:"Pakistan",csv:["Week,alpha,beta","2026-11-03,20,40","2026-11-10,60,25","2026-11-17,80,10"].join("\\n")});
+  const r=tool("trends").run({region:"Pakistan",csv:["Week,alpha,beta","2026-11-03,20,40","2026-11-10,60,25","2026-11-17,80,10"].join("\n")});
   assert.equal(r.rows[0][4],"alpha");
   assert.equal(r.rows[0][5],"80");
   assert.equal(r.rows[0][9],"Rising");
