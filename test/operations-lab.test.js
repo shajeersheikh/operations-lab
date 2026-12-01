@@ -100,5 +100,5 @@ test("QA scorecard rejects out-of-range scores and invalid critical flag", () =>
   assert.throws(() => tool("qa").run({accuracy:90,resolution:85,communication:92,process:90,critical:"maybe"}));
 });
 
-test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{const r=tool("trends").run({csv:"Week,alpha,beta\\n2026-11-03,20,40\\n2026-11-10,60,25\\n2026-11-17,80,10"});assert.equal(r.rows[0][0],"alpha");assert.equal(r.rows[0][1],"80");assert.equal(r.rows[0][5],"Rising");assert.equal(r.rows[1][5],"Falling");});
-test("Google Trends CSV analyzer rejects short data and out-of-range indexes",()=>{assert.throws(()=>tool("trends").run({csv:"Week,alpha\\n2026-11-03,20"}),/two time periods/);assert.throws(()=>tool("trends").run({csv:"Week,alpha\\n2026-11-03,120\\n2026-11-10,30"}),/between 0 and 100/);});
+test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{const r=tool("trends").run({csv:"Week,alpha,beta\n2026-11-03,20,40\n2026-11-10,60,25\n2026-11-17,80,10"});assert.equal(r.rows[0][0],"alpha");assert.equal(r.rows[0][1],"80");assert.equal(r.rows[0][5],"Rising");assert.equal(r.rows[1][5],"Falling");});
+test("Google Trends CSV analyzer rejects short data and out-of-range indexes",()=>{assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,20"}),/two time periods/);assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,120\n2026-11-10,30"}),/between 0 and 100/);});
