@@ -68,6 +68,14 @@ The included sample contains six item-flow rows and is expected to produce nine 
 
 The audit focuses on delivery-related items where goods issue is required before invoicing. Review each finding against the source transaction and the organisation's configured process before taking action.
 
+## Retail Demand Forecaster
+
+[`retail-demand-forecaster/`](retail-demand-forecaster/) is a dependency-free Python tool that forecasts daily SKU demand, back-tests three models and recommends reorder quantities from inventory data.
+
+```bash
+python3 retail-demand-forecaster/demand_forecaster.py retail-demand-forecaster/data/sales.csv retail-demand-forecaster/data/inventory.csv
+```
+
 ## Technology
 
 - HTML, CSS, and JavaScript for browser-based tools

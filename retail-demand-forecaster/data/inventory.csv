@@ -1,0 +1,5 @@
+sku,on_hand,on_order,lead_time_days,unit_cost_pkr,service_level
+RICE-5KG,90,0,5,1400,0.95
+OIL-1L,210,100,4,490,0.95
+TEA-950G,25,0,7,980,0.97
+SOAP-3PK,400,0,3,310,0.9
