@@ -158,7 +158,13 @@ const projects = [
     description:"Rank SKUs by annual consumption value. Items that cross a cutoff stay in the class they started in. Default cutoffs are 80% for A and 95% for B.",
     fields:[area("items","SKU activity","RICE-5KG,800,1400\nOIL-1L,500,490\nSOAP,900,80\nTEA,230,250\nSALT,160,70","SKU, annual quantity, unit cost (PKR).")],
     run({items}){
-      const records = lines(items,3).map(([sku,volume,cost])=>[sku,amount(volume)*amount(cost)]).sort((left,right)=>right[1]-left[1]);
+      const seen = new Set();
+      const records = lines(items,3).map(([sku,volume,cost]) => {
+        const key = sku.toLowerCase();
+        if (seen.has(key)) throw Error("Duplicate SKU: " + sku + ".");
+        seen.add(key);
+        return [sku, amount(volume)*amount(cost)];
+      }).sort((left,right)=>right[1]-left[1]);
       const total = records.reduce((sum,row)=>sum+row[1],0);
       if (!total) throw Error("At least one SKU must have positive annual value.");
       let cumulative=0;
