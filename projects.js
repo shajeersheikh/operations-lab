@@ -190,6 +190,35 @@ const projects = [
       return {headers:["Metric","Result"],rows:[["Weighted QA score",number(score)+"%"],["Decision",critical==="yes"?"Critical failure review":score>=85?"Pass":"Coaching needed"],["Pass threshold","85%"],["Weights","Accuracy 35%, resolution 30%, communication 20%, process 15%"]]};
     }
   }
+  ,{
+    id:"trends",group:"Analytics",title:"Google Trends CSV Analyzer",
+    description:"Compare Google Trends interest-over-time exports, rank topics by latest relative interest, and flag rising or falling momentum.",
+    fields:[area("csv","Google Trends CSV export","Week,whatsapp travel esim,samsung galaxy s27 ultra,play store app\\n2026-11-03,25,10,4\\n2026-11-10,45,18,8\\n2026-11-17,68,20,12\\n2026-11-24,90,32,15","Paste an exported CSV with a date/week column followed by one or more search-term columns. Use a comparable region and time range.")],
+    run({csv}){
+      const records=csv.trim().split(/\\r?\\n/).filter(line=>line.trim()&&line.includes(","));
+      if(records.length<3) throw Error("Include a header row and at least two time periods.");
+      const headers=records[0].split(",").map(value=>value.trim());
+      if(headers.length<2||!headers[0]) throw Error("The first column must contain dates or time periods, followed by at least one search term.");
+      const terms=headers.slice(1);
+      if(terms.some(term=>!term)||new Set(terms.map(term=>term.toLowerCase())).size!==terms.length) throw Error("Search-term headers must be present and unique.");
+      const series=terms.map((term,index)=>{
+        const values=records.slice(1).map((line,rowIndex)=>{
+          const cells=line.split(",").map(value=>value.trim());
+          if(cells.length!==headers.length||!cells[0]) throw Error("Check the number of columns in data row "+(rowIndex+1)+".");
+          const raw=cells[index+1];
+          const value=raw==="<1"?0.5:Number(raw);
+          if(!Number.isFinite(value)||value<0||value>100) throw Error("Trend values must be between 0 and 100 (or <1).");
+          return value;
+        });
+        const first=values[0],latest=values[values.length-1],peak=Math.max(...values);
+        const average=values.reduce((sum,value)=>sum+value,0)/values.length;
+        const change=latest-first;
+        return {term,latest,peak,average,change,direction:change>0?"Rising":change<0?"Falling":"Stable"};
+      }).sort((a,b)=>b.latest-a.latest);
+      return {headers:["Search term","Latest index","Peak index","Average index","Change vs first","Direction"],rows:series.map(item=>[item.term,number(item.latest),number(item.peak),number(item.average), (item.change>0?"+":"")+number(item.change),item.direction])};
+    }
+  }
+
 ];
 
 if (typeof module !== "undefined") module.exports = projects;
