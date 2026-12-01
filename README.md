@@ -18,6 +18,14 @@ Operations Lab brings together **11 lightweight browser-based tools plus a Pytho
 
 The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
 
+## Try it in five minutes
+
+- **SAP SD workflow** — Open `index.html` after cloning the repository. Try the **Pricing Priority Simulator** and change a condition record to see which price the simulator selects.
+- **Retail planning** — Open **Stock Reorder Planner** and change supplier lead time to see how it affects the reorder point and suggested purchase.
+- **CSV audit** — Run `python3 audit.py sample.csv` from the repository root to see how sample order-to-cash exceptions are reported.
+
+If Operations Lab helps you practice a workflow or build your own tool, star the repository to save it for later.
+
 ## Project catalogue
 
 | Tool | Business problem |
