@@ -14,7 +14,7 @@
 
 ## Overview
 
-Operations Lab brings together **10 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
+Operations Lab brings together **11 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
 
 The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
 
@@ -32,7 +32,14 @@ The tools are intended for learning, workflow exploration, and demonstrating how
 | SLA Deadline Calculator | Calculate elapsed-time response deadlines |
 | Ticket Queue Capacity Planner | Estimate end-of-shift ticket backlog |
 | Support QA Scorecard | Calculate weighted quality results |
+| Google Trends CSV Analyzer | Compare relative search interest and topic momentum from exported Trends data |
 | SAP O2C CSV Audit | Flag credit, delivery, goods-issue, and billing exceptions in CSV data |
+
+## Google Trends CSV Analyzer
+
+Export an interest-over-time chart from [Google Trends](https://trends.google.com/trends/) as CSV, then paste the file contents into the analyzer. It compares the latest, peak and average index values and the change from the first to last period.
+
+**Important:** Google Trends chart values are normalized relative-interest indexes for the selected query, region and time range. They are not absolute search counts. Compare topics using the same region and time window, and cite Google Trends when reusing exported data. The tool processes a user-supplied CSV locally; it does not scrape Google or require an API key.
 
 ## Run locally
 
