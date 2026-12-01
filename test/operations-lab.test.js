@@ -10,7 +10,7 @@ const tool = id => {
   return found;
 };
 
-test("catalogue contains ten uniquely identified tools", () => {
+test("catalogue contains eleven uniquely identified tools", () => {
   assert.equal(projects.length, 11);
   assert.equal(new Set(projects.map(project => project.id)).size, 10);
 });
