@@ -22,7 +22,7 @@ The tools are intended for learning, workflow exploration, and demonstrating how
 
 - **SAP SD workflow** — Open `index.html` after cloning the repository. Try the **Pricing Priority Simulator** and change a condition record to see which price the simulator selects.
 - **Retail planning** — Open **Stock Reorder Planner** and change supplier lead time to see how it affects the reorder point and suggested purchase.
-- **CSV audit** — Run `python3 audit.py sample.csv` from the repository root to see how sample order-to-cash exceptions are reported.
+- **CSV audit** — Run `python3 audit.py sample.csv --output findings.csv` from the repository root. The sample produces nine findings, including blocked credit and missing deliveries.
 
 If Operations Lab helps you practice a workflow or build your own tool, star the repository to save it for later.
 
