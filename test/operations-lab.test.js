@@ -102,3 +102,38 @@ test("QA scorecard rejects out-of-range scores and invalid critical flag", () =>
 
 test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{const r=tool("trends").run({csv:"Week,alpha,beta\n2026-11-03,20,40\n2026-11-10,60,25\n2026-11-17,80,10"});assert.equal(r.rows[0][0],"alpha");assert.equal(r.rows[0][1],"80");assert.equal(r.rows[0][5],"Rising");assert.equal(r.rows[1][5],"Falling");});
 test("Google Trends CSV analyzer rejects short data and out-of-range indexes",()=>{assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,20"}),/two time periods/);assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,120\n2026-11-10,30"}),/between 0 and 100/);});
+
+test("QA decision agrees with the displayed score", () => {
+  const run = accuracy => tool("qa").run({ accuracy, resolution: 85, communication: 85, process: 85, critical: "no" }).rows;
+  assert.equal(run(84.99)[0][1], "85%");
+  assert.equal(run(84.99)[1][1], "Pass");
+  assert.equal(run(84)[1][1], "Coaching needed");
+});
+
+test("reorder planner ignores floating-point noise (1.1 x 50 is 55, not 56)", () => {
+  const rows = tool("reorder").run({ daily: 1.1, lead: 50, safety: 0, onHand: 0, incoming: 0, coverage: 0 }).rows;
+  assert.equal(rows.find(row => row[0] === "Reorder point")[1], "55");
+});
+
+test("ABC analyzer rejects duplicate SKUs", () => {
+  assert.throws(() => tool("abc").run({ items: "A,5,5\na,1,1" }), /Duplicate SKU/);
+});
+
+test("amounts accept plain decimals only (no hex, exponent or absurd sizes)", () => {
+  const run = value => tool("invoice").run({ items: `3,p,2024-02-29,PKR,${value}` });
+  assert.throws(() => run("0x10"));
+  assert.throws(() => run("1e21"));
+  assert.doesNotThrow(() => run("1200.50"));
+});
+
+test("trends rejects empty cells and short rows instead of treating them as zero", () => {
+  const run = csv => tool("trends").run({ csv });
+  assert.throws(() => run("Week,a,b\n2026-01-01,5,\n2026-01-08,6,7\n2026-01-15,9,9"), /Empty value/);
+  assert.throws(() => run("Week,a,b\n2026-01-01,5,5\n2026-01-08\n2026-01-15,9,9"), /columns/);
+});
+
+test("trends orders periods by date so latest is the newest", () => {
+  const row = tool("trends").run({ csv: "Week,a\n2026-01-08,5\n2026-01-01,1\n2026-01-15,9" }).rows[0];
+  assert.deepEqual([row[1], row[5]], ["9", "Rising"]);
+  assert.equal(row[4], "+8");
+});

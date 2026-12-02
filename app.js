@@ -68,6 +68,14 @@ function route() {
   get("title").textContent = current.title;
   get("category").textContent = current.group;
   get("description").textContent = current.description;
+  build();
+  get("title").focus();
+  window.scrollTo(0,0);
+}
+
+// Rebuilds the form from the current project's defaults. "Load sample" calls this directly so
+// keyboard and screen-reader users keep their place instead of being sent back to the page top.
+function build() {
   const fields = get("fields");
   fields.replaceChildren();
   for (const field of current.fields) {
@@ -85,16 +93,19 @@ function route() {
     }
     input.value = field.value;
     label.append(input);
-    if (field.hint) label.append(element("small",field.hint));
+    if (field.hint) {
+      const hint = element("small",field.hint);
+      hint.id = "hint-" + field.key;
+      input.setAttribute("aria-describedby",hint.id);
+      label.append(hint);
+    }
     fields.append(label);
   }
   run();
-  get("title").focus();
-  window.scrollTo(0,0);
 }
 
 form.addEventListener("submit", event => { event.preventDefault(); run(); });
-get("reset").addEventListener("click", route);
+get("reset").addEventListener("click", build);
 window.addEventListener("hashchange", route);
 showCards();
 route();
