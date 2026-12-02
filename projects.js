@@ -17,6 +17,9 @@ function lines(text, columns) {
   });
 }
 
+// Round away float noise (1.1 * 50 = 55.00000000000001) before taking a ceiling.
+const ceil = value => Math.ceil(Number(value.toFixed(6)));
+
 function csvRows(text) {
   const rawText = String(text || "");
   const source = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
@@ -55,8 +58,9 @@ function csvRows(text) {
 }
 
 function amount(text) {
-  const value = Number(text);
-  if (!Number.isFinite(value) || value < 0) throw Error("Use valid, nonnegative amounts.");
+  const clean = String(text).trim();
+  const value = /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : NaN; // plain decimals only: no 0x10, 1e21 or signs
+  if (!Number.isFinite(value) || value > 1e12) throw Error("Use valid, nonnegative amounts.");
   return value;
 }
 
@@ -146,9 +150,9 @@ const projects = [
     run({daily,lead,safety,onHand,incoming,coverage}){
       if (![daily,lead,safety,onHand,incoming,coverage].every(value => Number.isFinite(value) && value >= 0)) throw Error("Enter valid, non-negative inventory values.");
       if (daily <= 0) throw Error("Average daily demand must be greater than zero.");
-      const reorderPoint = Math.ceil(daily*lead+safety);
+      const reorderPoint = ceil(daily*lead+safety);
       const position = onHand+incoming;
-      const target = Math.ceil(daily*(lead+coverage)+safety);
+      const target = ceil(daily*(lead+coverage)+safety);
       const order = position <= reorderPoint ? Math.max(0,target-position) : 0;
       return {headers:["Metric","Units"],rows:[["Inventory position",number(position)],["Reorder point",number(reorderPoint)],["Target level",number(target)],["Suggested order",number(order)]]};
     }
@@ -158,7 +162,14 @@ const projects = [
     description:"Rank SKUs by annual consumption value. Items that cross a cutoff stay in the class they started in. Default cutoffs are 80% for A and 95% for B.",
     fields:[area("items","SKU activity","RICE-5KG,800,1400\nOIL-1L,500,490\nSOAP,900,80\nTEA,230,250\nSALT,160,70","SKU, annual quantity, unit cost (PKR).")],
     run({items}){
-      const records = lines(items,3).map(([sku,volume,cost])=>[sku,amount(volume)*amount(cost)]).sort((left,right)=>right[1]-left[1]);
+      const parsed = lines(items,3);
+      const seen = new Set();
+      for (const [sku] of parsed) {
+        const key = sku.toLowerCase();
+        if (seen.has(key)) throw Error("Duplicate SKU: "+sku+".");
+        seen.add(key);
+      }
+      const records = parsed.map(([sku,volume,cost])=>[sku,amount(volume)*amount(cost)]).sort((left,right)=>right[1]-left[1]);
       const total = records.reduce((sum,row)=>sum+row[1],0);
       if (!total) throw Error("At least one SKU must have positive annual value.");
       let cumulative=0;
@@ -223,7 +234,8 @@ const projects = [
     run({accuracy,resolution,communication,process,critical}){
       if (![accuracy,resolution,communication,process].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) throw Error("Each QA score must be between 0 and 100.");
       if (!["yes","no"].includes(critical)) throw Error("Select whether a critical policy failure occurred.");
-      const score = (accuracy*35+resolution*30+communication*20+process*15)/100;
+      // Round first so the decision uses the value that is displayed (84.9965 shows as 85% and must pass).
+      const score = Math.round(accuracy*35+resolution*30+communication*20+process*15)/100;
       return {headers:["Metric","Result"],rows:[["Weighted QA score",number(score)+"%"],["Decision",critical==="yes"?"Critical failure review":score>=85?"Pass":"Coaching needed"],["Pass threshold","85%"],["Weights","Accuracy 35%, resolution 30%, communication 20%, process 15%"]]};
     }
   }
@@ -256,11 +268,16 @@ const projects = [
       }
 
       const dataRows = records.slice(headerIndex + 1).filter(row => row.some(value => value.trim()));
+      // Export rows are normally oldest first; sort when every period is a real date so "latest" is the newest.
+      if (dataRows.every(cells => /^\d{4}-\d{2}-\d{2}$/.test(cells[0].trim()) && !Number.isNaN(Date.parse(cells[0].trim())))) {
+        dataRows.sort((x,y) => Date.parse(x[0].trim()) - Date.parse(y[0].trim()));
+      }
       if (dataRows.length < 2) throw Error("Include a header row and at least two time periods.");
       const series = terms.map((term,index) => {
         const values = dataRows.map((cells,rowIndex) => {
           if (cells.length !== headers.length || !cells[0].trim()) throw Error("Check the number of columns in data row " + (rowIndex + 1) + ".");
           const raw = cells[index + 1].trim();
+          if (raw === "") throw Error("Empty value for " + term + " on " + cells[0].trim() + ". Enter a number from 0 to 100, or <1.");
           const value = raw === "<1" ? 0.5 : Number(raw);
           if (!Number.isFinite(value) || value < 0 || value > 100) throw Error("Trend values must be between 0 and 100 (or <1).");
           return value;

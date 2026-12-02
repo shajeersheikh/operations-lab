@@ -51,7 +51,7 @@ Enter the observation date, region, source URL, and a short evidence note alongs
 
 **Important:** Google Trends chart values are normalized relative-interest indexes for the selected query, region and time range. They are not absolute search counts. Compare topics using the same region and time window, and cite the source export when reusing results. The tool processes a user-supplied CSV locally; it does not scrape Google, fetch live trends, or require an API key.
 
-Latest evidence note: [1 December 2026 opportunity scan](docs/trends/2026-12-01.md).
+Latest evidence note: [2 December 2026 opportunity scan](docs/trends/2026-12-02.md).
 
 ## Run locally
 

@@ -28,8 +28,8 @@ function parseCSV(input) {
       if (char === "\r" && text[index + 1] === "\n") index++;
       endRow();
     } else if (char === '"' && field === "" && !closed) quoted = true;
-    else if (char === '"' || closed) throw new Error("Invalid CSV quoting.");
-    else field += char;
+    else if (closed) throw new Error("Invalid CSV quoting.");
+    else field += char; // a quote inside an unquoted field is literal text, like audit.py
   }
   if (quoted) throw new Error("CSV contains an unclosed quoted field.");
   if (row.length || field || closed) endRow();
