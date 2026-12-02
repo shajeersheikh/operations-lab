@@ -20,6 +20,43 @@ function lines(text, columns) {
 // Round away float noise (1.1 * 50 = 55.00000000000001) before taking a ceiling.
 const ceil = value => Math.ceil(Number(value.toFixed(6)));
 
+function csvRows(text) {
+  const rawText = String(text || "");
+  const source = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"') {
+        if (source[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"') {
+      if (cell.length) throw Error("Unexpected quote in CSV field.");
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell); cell = "";
+    } else if (char === "\n") {
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else if (char === "\r") {
+      if (source[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else {
+      cell += char;
+    }
+  }
+
+  if (quoted) throw Error("CSV contains an unmatched quote.");
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
 function amount(text) {
   const clean = String(text).trim();
   const value = /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : NaN; // plain decimals only: no 0x10, 1e21 or signs
@@ -204,36 +241,57 @@ const projects = [
   }
   ,{
     id:"trends",group:"Analytics",title:"Google Trends CSV Analyzer",
-    description:"Compare Google Trends interest-over-time exports, rank topics by latest relative interest, and flag rising or falling momentum.",
-    fields:[area("csv","Google Trends CSV export","Week,whatsapp travel esim,samsung galaxy s27 ultra,play store app\n2026-11-03,25,10,4\n2026-11-10,45,18,8\n2026-11-17,68,20,12\n2026-11-24,90,32,15","Paste an exported CSV with a date/week column followed by one or more search-term columns. Use a comparable region and time range.")],
-    run({csv}){
-      const records=csv.trim().split(/\r?\n/).filter(line=>line.trim());
-      if(records.length<3) throw Error("Include a header row and at least two time periods.");
-      const headers=records[0].split(",").map(value=>value.trim());
-      if(headers.length<2||!headers[0]) throw Error("The first column must contain dates or time periods, followed by at least one search term.");
-      const terms=headers.slice(1);
-      if(terms.some(term=>!term)||new Set(terms.map(term=>term.toLowerCase())).size!==terms.length) throw Error("Search-term headers must be present and unique.");
-      const table=records.slice(1).map((line,rowIndex)=>{
-        const cells=line.split(",").map(value=>value.trim());
-        if(cells.length!==headers.length||!cells[0]) throw Error("Check the number of columns in data row "+(rowIndex+1)+".");
-        return cells;
-      });
+    description:"Analyze exported Google Trends interest-over-time data and keep the observation date, region, source URL, and evidence note with each result.",
+    fields:[
+      {key:"region",label:"Region",value:"Pakistan",type:"text"},
+      {key:"observedAt",label:"Observation date",value:"",type:"date"},
+      {key:"sourceUrl",label:"Google Trends source URL",value:"",type:"url"},
+      area("evidence","Evidence note","","Add the export time, selected time range, or a short note about the source snapshot."),
+      area("csv","Google Trends CSV export","Category: All categories\nCountry: Pakistan\n\nWeek,sample topic A,sample topic B,sample topic C\n2026-11-03,25,10,4\n2026-11-10,45,18,8\n2026-11-17,68,20,12\n2026-11-24,90,32,15","Paste the full Google Trends CSV export. Metadata rows such as Category and Country are skipped; the first column should be Week, Day, Month, Date, or Time.")
+    ],
+    run({region,observedAt,sourceUrl,evidence,csv}){
+      const selectedRegion = String(region || "").trim();
+      if (!selectedRegion) throw Error("Enter the region used for the Google Trends export.");
+      const observed = observedAt ? date(parseDate(observedAt)) : "Not recorded";
+      const source = String(sourceUrl || "").trim();
+      if (source && !(source.startsWith("https://") || source.startsWith("http://"))) throw Error("Source URL must begin with http:// or https://.");
+      const evidenceNote = String(evidence || "").trim() || "No evidence note supplied.";
+
+      const records = csvRows(csv);
+      const headerIndex = records.findIndex(row => /^(week|day|month|date|time)$/i.test(String(row[0] || "").trim()) && row.length >= 2);
+      if (headerIndex < 0) throw Error("Could not find a Google Trends header row. Include a Week, Day, Month, Date, or Time column.");
+      const headers = records[headerIndex].map(value => value.trim());
+      const hasPartial = /^(ispartial|is_partial)$/i.test(headers[headers.length - 1]);
+      const terms = headers.slice(1, hasPartial ? -1 : undefined);
+      if (!terms.length || terms.some(term => !term) || new Set(terms.map(term => term.toLowerCase())).size !== terms.length) {
+        throw Error("Search-term headers must be present and unique.");
+      }
+
+      const dataRows = records.slice(headerIndex + 1).filter(row => row.some(value => value.trim()));
       // Export rows are normally oldest first; sort when every period is a real date so "latest" is the newest.
-      if(table.every(cells=>!Number.isNaN(Date.parse(cells[0])))) table.sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
-      const series=terms.map((term,index)=>{
-        const values=table.map(cells=>{
-          const raw=cells[index+1];
-          if(raw==="") throw Error("Empty value for "+terms[index]+" on "+cells[0]+". Enter a number from 0 to 100, or <1.");
-          const value=raw==="<1"?0.5:Number(raw);
-          if(!Number.isFinite(value)||value<0||value>100) throw Error("Trend values must be between 0 and 100 (or <1).");
+      if (dataRows.every(cells => /^\d{4}-\d{2}-\d{2}$/.test(cells[0].trim()) && !Number.isNaN(Date.parse(cells[0].trim())))) {
+        dataRows.sort((x,y) => Date.parse(x[0].trim()) - Date.parse(y[0].trim()));
+      }
+      if (dataRows.length < 2) throw Error("Include a header row and at least two time periods.");
+      const series = terms.map((term,index) => {
+        const values = dataRows.map((cells,rowIndex) => {
+          if (cells.length !== headers.length || !cells[0].trim()) throw Error("Check the number of columns in data row " + (rowIndex + 1) + ".");
+          const raw = cells[index + 1].trim();
+          if (raw === "") throw Error("Empty value for " + term + " on " + cells[0].trim() + ". Enter a number from 0 to 100, or <1.");
+          const value = raw === "<1" ? 0.5 : Number(raw);
+          if (!Number.isFinite(value) || value < 0 || value > 100) throw Error("Trend values must be between 0 and 100 (or <1).");
           return value;
         });
-        const first=values[0],latest=values[values.length-1],peak=Math.max(...values);
-        const average=values.reduce((sum,value)=>sum+value,0)/values.length;
-        const change=latest-first;
-        return {term,latest,peak,average,change,direction:change>0?"Rising":change<0?"Falling":"Stable"};
-      }).sort((a,b)=>b.latest-a.latest);
-      return {headers:["Search term","Latest index","Peak index","Average index","Change vs first","Direction"],rows:series.map(item=>[item.term,number(item.latest),number(item.peak),number(item.average), (item.change>0?"+":"")+number(item.change),item.direction])};
+        const first = values[0], latest = values[values.length - 1], peak = Math.max(...values);
+        const average = values.reduce((sum,value) => sum + value,0) / values.length;
+        const change = latest - first;
+        return {term,latest,peak,average,change,direction:change > 0 ? "Rising" : change < 0 ? "Falling" : "Stable"};
+      }).sort((a,b) => b.latest - a.latest);
+
+      return {
+        headers:["Observed date","Region","Source URL","Evidence note","Search term","Latest index","Peak index","Average index","Change vs first","Direction"],
+        rows:series.map(item => [observed,selectedRegion,source || "Not recorded",evidenceNote,item.term,number(item.latest),number(item.peak),number(item.average),(item.change > 0 ? "+" : "") + number(item.change),item.direction])
+      };
     }
   }
 

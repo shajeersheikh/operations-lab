@@ -100,8 +100,6 @@ test("QA scorecard rejects out-of-range scores and invalid critical flag", () =>
   assert.throws(() => tool("qa").run({accuracy:90,resolution:85,communication:92,process:90,critical:"maybe"}));
 });
 
-test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{const r=tool("trends").run({csv:"Week,alpha,beta\n2026-11-03,20,40\n2026-11-10,60,25\n2026-11-17,80,10"});assert.equal(r.rows[0][0],"alpha");assert.equal(r.rows[0][1],"80");assert.equal(r.rows[0][5],"Rising");assert.equal(r.rows[1][5],"Falling");});
-test("Google Trends CSV analyzer rejects short data and out-of-range indexes",()=>{assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,20"}),/two time periods/);assert.throws(()=>tool("trends").run({csv:"Week,alpha\n2026-11-03,120\n2026-11-10,30"}),/between 0 and 100/);});
 
 test("QA decision agrees with the displayed score", () => {
   const run = accuracy => tool("qa").run({ accuracy, resolution: 85, communication: 85, process: 85, critical: "no" }).rows;
@@ -127,13 +125,55 @@ test("amounts accept plain decimals only (no hex, exponent or absurd sizes)", ()
 });
 
 test("trends rejects empty cells and short rows instead of treating them as zero", () => {
-  const run = csv => tool("trends").run({ csv });
+  const run = csv => tool("trends").run({ region: "Pakistan", csv });
   assert.throws(() => run("Week,a,b\n2026-01-01,5,\n2026-01-08,6,7\n2026-01-15,9,9"), /Empty value/);
   assert.throws(() => run("Week,a,b\n2026-01-01,5,5\n2026-01-08\n2026-01-15,9,9"), /columns/);
 });
 
 test("trends orders periods by date so latest is the newest", () => {
-  const row = tool("trends").run({ csv: "Week,a\n2026-01-08,5\n2026-01-01,1\n2026-01-15,9" }).rows[0];
-  assert.deepEqual([row[1], row[5]], ["9", "Rising"]);
-  assert.equal(row[4], "+8");
+  const row = tool("trends").run({ region: "Pakistan", csv: "Week,a\n2026-01-08,5\n2026-01-01,1\n2026-01-15,9" }).rows[0];
+  assert.deepEqual([row[5], row[9]], ["9", "Rising"]);
+  assert.equal(row[8], "+8");
+});
+
+test("Google Trends CSV analyzer ranks latest relative interest and momentum",()=>{
+  const r=tool("trends").run({region:"Pakistan",csv:["Week,alpha,beta","2026-11-03,20,40","2026-11-10,60,25","2026-11-17,80,10"].join("\n")});
+  assert.equal(r.rows[0][4],"alpha");
+  assert.equal(r.rows[0][5],"80");
+  assert.equal(r.rows[0][9],"Rising");
+  assert.equal(r.rows[1][9],"Falling");
+});
+test("Google Trends CSV analyzer rejects short data and out-of-range indexes",()=>{assert.throws(()=>tool("trends").run({region:"Pakistan",csv:"Week,alpha\n2026-11-03,20"}),/two time periods/);assert.throws(()=>tool("trends").run({region:"Pakistan",csv:"Week,alpha\n2026-11-03,120\n2026-11-10,30"}),/between 0 and 100/);});
+
+
+test("Google Trends CSV analyzer skips export metadata and retains provenance",()=>{
+  const source="https://trends.google.com/trends/explore?date=now%207-d&geo=PK";
+  const r=tool("trends").run({
+    region:"Pakistan",
+    observedAt:"2026-12-01",
+    sourceUrl:source,
+    evidence:"Google Trends export; past 7 days.",
+    csv:[
+      "\uFEFFCategory: All categories",
+      "Country: Pakistan",
+      "",
+      '"Week","Pakistan, retail","AI tools","isPartial"',
+      "2026-11-03,20,5,false",
+      "2026-11-10,80,<1,true"
+    ].join("\r\n")
+  });
+  assert.equal(r.rows[0][0],"2026-12-01");
+  assert.equal(r.rows[0][1],"Pakistan");
+  assert.equal(r.rows[0][2],source);
+  assert.equal(r.rows[0][3],"Google Trends export; past 7 days.");
+  assert.equal(r.rows[0][4],"Pakistan, retail");
+  assert.equal(r.rows[0][5],"80");
+  assert.equal(r.rows[1][5],"0.5");
+});
+
+test("Google Trends CSV analyzer rejects malformed CSV and non-HTTP source URLs",()=>{
+  assert.throws(()=>tool("trends").run({region:"Pakistan",sourceUrl:"javascript:alert(1)",csv:"Week,alpha\n2026-11-03,10\n2026-11-10,20"}),/Source URL/);
+  assert.throws(()=>tool("trends").run({region:"Pakistan",csv:`Week,alpha
+2026-11-03,10
+2026-11-10,"20`}),/unmatched quote/i);
 });
