@@ -2,7 +2,7 @@
 
 # Operations Lab
 
-**Practical tools for ERP workflows, retail operations, customer support, and trend analysis.**
+**Practical tools for ERP workflows, retail operations, and customer support.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-34d399?style=for-the-badge)](LICENSE)
 [![Built with](https://img.shields.io/badge/Built%20with-JavaScript%20%7C%20Python-111827?style=for-the-badge)](#technology)
@@ -14,7 +14,7 @@
 
 ## Overview
 
-Operations Lab brings together **11 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
+Operations Lab brings together **10 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
 
 The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
 
@@ -40,18 +40,8 @@ If Operations Lab helps you practice a workflow or build your own tool, star the
 | SLA Deadline Calculator | Calculate elapsed-time response deadlines |
 | Ticket Queue Capacity Planner | Estimate end-of-shift ticket backlog |
 | Support QA Scorecard | Calculate weighted quality results |
-| Google Trends CSV Analyzer | Compare relative search interest and topic momentum from exported Trends data |
 | SAP O2C CSV Audit | Flag credit, delivery, goods-issue, and billing exceptions in CSV data |
 
-## Google Trends CSV Analyzer
-
-Export an interest-over-time chart from [Google Trends](https://trends.google.com/trends/) as CSV, then paste the full export into the analyzer. It skips the export's Category/Region metadata rows, supports quoted CSV headers, and compares each term's latest, peak and average index plus its change from the first period.
-
-Enter the observation date, region, source URL, and a short evidence note alongside the CSV. Those details are carried into every result row so a copied result retains its provenance. The sample dataset is illustrative only; replace it with a real export before drawing conclusions.
-
-**Important:** Google Trends chart values are normalized relative-interest indexes for the selected query, region and time range. They are not absolute search counts. Compare topics using the same region and time window, and cite the source export when reusing results. The tool processes a user-supplied CSV locally; it does not scrape Google, fetch live trends, or require an API key.
-
-Latest evidence note: [6 December 2026 opportunity scan](docs/trends/2026-12-06.md). Previous scan: [5 December 2026](docs/trends/2026-12-05.md).
 
 ## Run locally
 
