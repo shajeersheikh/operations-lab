@@ -14,7 +14,7 @@
 
 ## Overview
 
-Operations Lab brings together **12 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
+Operations Lab brings together **11 lightweight browser-based tools plus a Python command-line audit utility** for practical business scenarios. The collection covers SAP SD-inspired order-to-cash checks, retail planning, and customer-support operations.
 
 The tools are intended for learning, workflow exploration, and demonstrating how business rules can be translated into usable utilities.
 
