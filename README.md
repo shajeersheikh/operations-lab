@@ -70,6 +70,15 @@ The included sample contains six item-flow rows and is expected to produce nine 
 
 The audit focuses on delivery-related items where goods issue is required before invoicing. Review each finding against the source transaction and the organisation's configured process before taking action.
 
+## Run tests
+
+**Requirements:** Node.js 18 or later and Python 3. Run both suites from the repository root:
+
+```bash
+npm test
+python3 -m unittest discover -s test -p 'test_*.py'
+```
+
 ## Technology
 
 - HTML, CSS, and JavaScript for browser-based tools
